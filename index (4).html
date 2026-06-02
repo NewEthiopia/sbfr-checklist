@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>Adare General Hospital | SBFR 13 Units Checklist</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.30.0/tabler-icons.min.css">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --primary: #0a5c7e; --primary-dark: #084a66; --primary-light: #e8f4f8;
+      --success: #2e7d64; --success-light: #e6f4ef; --danger: #c62828; --danger-light: #ffebee;
+      --warning: #ed6c02; --warning-light: #fff4e5; --info: #0284c7; --info-light: #e0f2fe;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0; --gray-300: #cbd5e1;
+      --gray-600: #475569; --gray-700: #334155; --gray-800: #1e293b;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05); --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: var(--gray-50); color: var(--gray-800); line-height: 1.5; }
+    .app-container { max-width: 600px; margin: 0 auto; background: var(--gray-50); min-height: 100vh; }
+    .card { background: white; border-radius: var(--radius-lg); padding: 1.25rem; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: var(--radius-md); font-weight: 500; font-size: 14px; transition: all 0.2s; cursor: pointer; border: none; background: white; border: 1px solid var(--gray-300); }
+    .btn-primary { background: var(--primary); color: white; border: none; }
+    .btn-success { background: var(--success); color: white; border: none; }
+    .btn-excel { background: #1d6f42; color: white; border: none; }
+    .btn-outline { background: transparent; border: 1px solid var(--gray-300); }
+    input, textarea, select { width: 100%; padding: 12px 14px; border: 1px solid var(--gray-300); border-radius: var(--radius-md); font-size: 14px; background: white; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(10,92,126,0.1); }
+    label { font-size: 13px; font-weight: 500; color: var(--gray-700); margin-bottom: 6px; display: block; }
+    .progress-bar { height: 6px; background: var(--gray-200); border-radius: 10px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--success); transition: width 0.3s ease; }
+    .verification-badge { font-size: 10px; background: var(--info-light); color: var(--info); padding: 2px 8px; border-radius: 20px; display: inline-block; margin-left: 8px; }
+    .smart-badge { font-size: 10px; background: var(--primary-light); color: var(--primary); padding: 4px 10px; border-radius: 20px; display: inline-block; margin-top: 8px; }
+    .unit-tab { padding: 10px 12px; border-radius: 40px; font-size: 12px; font-weight: 500; background: transparent; border: none; white-space: nowrap; cursor: pointer; transition: all 0.2s; }
+    .unit-tab.active { background: var(--primary); color: white; }
+    .unit-tab.completed { background: var(--success-light); color: var(--success); }
+    .photo-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+    .photo-item { position: relative; width: 80px; height: 80px; border-radius: var(--radius-md); overflow: hidden; border: 2px solid var(--gray-200); }
+    .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+    .remove-photo { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; background: var(--danger); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; border: 2px solid white; }
+    .metric-card { background: white; border-radius: var(--radius-md); padding: 12px; text-align: center; border: 1px solid var(--gray-200); }
+    .toast-message { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--gray-800); color: white; padding: 8px 16px; border-radius: 40px; font-size: 12px; z-index: 1000; animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+    @media print { .no-print { display: none !important; } body { background: white; } .card { box-shadow: none; border: 1px solid #ddd; page-break-inside: avoid; } }
+  </style>
+</head>
+<body>
+<div id="root" class="app-container"></div>
+
+<script>
+  // ============================================================
+  // ADARE GENERAL HOSPITAL - 13 UNITS BASED ON SBFR TASKFORCE CHECKLIST
+  // ============================================================
+  const UNITS = [
+    { id: "gyni", name: "GYNI Ward", n: 1, icon: "ti-gender-female", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability (assigned staff as per schedule)", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance", verification: "Observation", t: "yn" },
+        { k: "physicianRounds", l: "Physician rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "roundsTimeAM", l: "AM Round Time", verification: "Document Review", t: "time" },
+        { k: "roundsTimePM", l: "PM Round Time", verification: "Document Review", t: "time" },
+        { k: "nursingRounds", l: "Nursing rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "patientManagement", l: "Patient management (24+ hrs patients)", verification: "Document Review", t: "yn" },
+        { k: "dischargePlan", l: "Discharge/ICU plan documented", verification: "Document Review", t: "yn" },
+        { k: "stockOut", l: "Medications/supplies stock-out", verification: "Staff interview", t: "yn" },
+        { k: "stockDetails", l: "Stock-out details", verification: "", t: "area", sub: 1 },
+        { k: "carePlan", l: "Nursing care plan implemented", verification: "Document Review", t: "yn" },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "ob", name: "OB Emergency", n: 2, icon: "ti-ambulance", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance", verification: "Observation", t: "yn" },
+        { k: "emergencyPrep", l: "Emergency preparedness", verification: "Observation", t: "yn" },
+        { k: "emergencyEquipment", l: "Emergency equipment/medications available", verification: "Observation", t: "yn" },
+        { k: "oxygenSupply", l: "Oxygen supply shortage", verification: "Interview", t: "yn" },
+        { k: "ambulanceReadiness", l: "Ambulance readiness", verification: "Observation", t: "yn" },
+        { k: "physicianRounds", l: "Physician rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "nursingRounds", l: "Nursing rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "stockOut", l: "Medication stock-out", verification: "Staff interview", t: "yn" },
+        { k: "stockItems", l: "Stock-out items list", verification: "", t: "area", sub: 1 },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "aeopd", name: "AEOPD", n: 3, icon: "ti-lungs", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance", verification: "Observation", t: "yn" },
+        { k: "opClinicStart", l: "Outpatient clinic service starting time", verification: "Observation", t: "time" },
+        { k: "emergencyTriage", l: "Emergency triage within 5 minutes", verification: "Document Review", t: "yn" },
+        { k: "emergencyPhysician", l: "Emergency patient got physician on time", verification: "Interview", t: "yn" },
+        { k: "physicianRounds", l: "Physician rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "nursingRounds", l: "Nursing rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "patientManagement", l: "Patient management (24+ hrs)", verification: "Document Review", t: "yn" },
+        { k: "emergencyDrugs", l: "Emergency drugs availability", verification: "Observation", t: "yn" },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "imaging", name: "Imaging (Radiology)", n: 4, icon: "ti-radioactive", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance", verification: "Observation", t: "yn" },
+        { k: "equipmentFunctional", l: "Equipment functionality", verification: "Observation", t: "yn" },
+        { k: "equipmentIssues", l: "Equipment issues details", verification: "", t: "area", sub: 1 },
+        { k: "serviceInterruption", l: "Any test/service interrupted", verification: "Staff interview", t: "yn" },
+        { k: "interruptionDetails", l: "Interruption details", verification: "", t: "area", sub: 1 },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "pharmacy", name: "Emergency Pharmacy", n: 5, icon: "ti-pill", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance", verification: "Observation", t: "yn" },
+        { k: "pharmacyStartTime", l: "Central pharmacy initiation time", verification: "Observation", t: "time" },
+        { k: "stockOut", l: "Medication stock-out", verification: "Staff interview", t: "yn" },
+        { k: "stockOutItems", l: "Stock-out items list", verification: "", t: "area", sub: 1 },
+        { k: "prescriptionAvailable", l: "Prescription availability", verification: "Observation", t: "yn" },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "medward", name: "Medical Ward", n: 6, icon: "ti-building-hospital", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance", verification: "Observation", t: "yn" },
+        { k: "physicianRounds", l: "Physician rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "nursingRounds", l: "Nursing rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "roundsTimeAM", l: "AM Round Time", verification: "Document Review", t: "time" },
+        { k: "roundsTimePM", l: "PM Round Time", verification: "Document Review", t: "time" },
+        { k: "patientManagement", l: "Patient management (24+ hrs)", verification: "Document Review", t: "yn" },
+        { k: "carePlanImplemented", l: "Nursing care plan implemented", verification: "Document Review", t: "yn" },
+        { k: "stockOut", l: "Equipment/medication stock-out", verification: "Staff interview", t: "yn" },
+        { k: "stockDetails", l: "Stock-out details", verification: "", t: "area", sub: 1 },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "nicu", name: "NICU", n: 7, icon: "ti-baby-carriage", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance", verification: "Observation", t: "yn" },
+        { k: "physicianRounds", l: "Physician rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "nursingRounds", l: "Nursing rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "equipmentFunctional", l: "Equipment functionality", verification: "Observation", t: "yn" },
+        { k: "equipmentDetails", l: "Equipment details/issues", verification: "", t: "area", sub: 1 },
+        { k: "incubatorStatus", l: "Incubators functional", verification: "Observation", t: "yn" },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "surgward", name: "Surgical Ward", n: 8, icon: "ti-stethoscope", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance", verification: "Observation", t: "yn" },
+        { k: "physicianRounds", l: "Physician rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "nursingRounds", l: "Nursing rounds conducted", verification: "Document Review", t: "yn" },
+        { k: "instrumentsAvailable", l: "Surgical instruments/equipment available", verification: "Observation", t: "yn" },
+        { k: "instrumentIssues", l: "Instrument issues", verification: "", t: "area", sub: 1 },
+        { k: "postOpCare", l: "Post-operative care compliance", verification: "Document Review", t: "yn" },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "or", name: "OR (Operating Room)", n: 9, icon: "ti-scalpel", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance (scrubs)", verification: "Observation", t: "yn" },
+        { k: "orPreparedness", l: "Operating room preparedness", verification: "Observation", t: "yn" },
+        { k: "orIssues", l: "OR issues", verification: "", t: "area", sub: 1 },
+        { k: "equipmentFunctional", l: "Surgical equipment functionality", verification: "Observation", t: "yn" },
+        { k: "equipmentNotes", l: "Equipment notes", verification: "", t: "area", sub: 1 },
+        { k: "sterilization", l: "Instrument sterilization proper", verification: "Observation", t: "yn" },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "emerglab", name: "Emergency Laboratory", n: 10, icon: "ti-flask", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance (PPE)", verification: "Observation", t: "yn" },
+        { k: "criticalSupplies", l: "Critical supplies/tests availability", verification: "Observation", t: "yn" },
+        { k: "suppliesIssues", l: "Supply issues", verification: "", t: "area", sub: 1 },
+        { k: "bloodStock", l: "Blood stock adequacy", verification: "Observation", t: "sel", opts: ["Adequate", "Inadequate"] },
+        { k: "bloodTypes", l: "Blood types available", verification: "", t: "txt", sub: 1 },
+        { k: "refrigeratorTemp", l: "Refrigerator temperatures documented", verification: "Document Review", t: "yn" },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "inpatlab", name: "Inpatient Laboratory", n: 11, icon: "ti-microscope", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "dressCode", l: "Dress code compliance", verification: "Observation", t: "yn" },
+        { k: "labEfficient", l: "Lab tests conducted efficiently", verification: "Observation", t: "yn" },
+        { k: "labIssues", l: "Lab issues", verification: "", t: "area", sub: 1 },
+        { k: "resultTurnaround", l: "Result turnaround time acceptable", verification: "Document Review", t: "yn" },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "guards", name: "Guards/Security", n: 12, icon: "ti-shield-check", 
+      fields: [
+        { k: "totalGuards", l: "Total guards on duty", verification: "Count", t: "num" },
+        { k: "postsCovered", l: "Presence at designated posts", verification: "Observation", t: "yn" },
+        { k: "postsDetails", l: "Post coverage details", verification: "", t: "area", sub: 1 },
+        { k: "attendantsControl", l: "Number of attendants per patient at restricted time", verification: "Observation", t: "num" },
+        { k: "securityOfficer", l: "Security officer managing attendants", verification: "Observation", t: "yn" },
+        { k: "incidents", l: "Reported incidents", verification: "Report", t: "yn" },
+        { k: "incidentDesc", l: "Incident description", verification: "", t: "area", sub: 1 },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] },
+    { id: "liaison", name: "Liaison Office", n: 13, icon: "ti-clipboard-list", 
+      fields: [
+        { k: "staffAvailability", l: "Staff Availability", verification: "Triangulate with schedule", t: "yn" },
+        { k: "staffCount", l: "Total staff on duty", verification: "Count", t: "num" },
+        { k: "freeBedReport", l: "Free bed report matches ward free beds", verification: "Triangulate dashboard", t: "yn" },
+        { k: "ambulanceReadiness", l: "Ambulance ready", verification: "Observation", t: "yn" },
+        { k: "ambulanceIssues", l: "Ambulance issues", verification: "", t: "area", sub: 1 },
+        { k: "portableOxygen", l: "Portable oxygen shortage for transport", verification: "Interview", t: "yn" },
+        { k: "porterAvailable", l: "Porter availability", verification: "Observation", t: "yn" },
+        { k: "absentStaff", l: "Absent staff with permission", verification: "Document Review", t: "yn" },
+        { k: "absentNames", l: "Names/reasons for absence", verification: "", t: "area", sub: 1 },
+        { k: "notes", l: "Additional notes", verification: "", t: "area", sub: 1 }
+      ] }
+  ];
+
+  // ============================================================
+  // SMART INPUT NORMALIZERS
+  // ============================================================
+  const normalizeYesNo = (input) => {
+    if (!input && input !== 0) return '';
+    const str = String(input).trim().toLowerCase();
+    if (/^(y|yes|yeah|yep|true|1|✓|correct|ok|good|done|available|present|met)$/.test(str)) return 'Yes';
+    if (/^(n|no|nope|nah|false|0|✗|incorrect|missing|absent|not|unavailable|none|unmet)$/.test(str)) return 'No';
+    return input;
+  };
+
+  const normalizeNumber = (input) => {
+    if (input === undefined || input === null || input === '') return '';
+    const match = String(input).match(/\d+/);
+    if (!match) return '';
+    return parseInt(match[0], 10);
+  };
+
+  const normalizeSelect = (input, options) => {
+    if (!input) return '';
+    const str = String(input).trim().toLowerCase();
+    const match = options.find(opt => opt.toLowerCase().startsWith(str.slice(0, 3)));
+    return match || input;
+  };
+
+  // ============================================================
+  // PHOTO MANAGEMENT
+  // ============================================================
+  let photoStore = {};
+
+  const addPhoto = (unitId, event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const photoId = `${unitId}_${Date.now()}_${Math.random()}`;
+      photoStore[photoId] = e.target.result;
+      if (!state.data[unitId]) state.data[unitId] = {};
+      if (!state.data[unitId].photos) state.data[unitId].photos = [];
+      state.data[unitId].photos.push(photoId);
+      saveToLocalStorage();
+      showToast("📸 Photo added");
+      renderFormOnly();
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removePhoto = (unitId, photoId) => {
+    if (state.data[unitId]?.photos) {
+      state.data[unitId].photos = state.data[unitId].photos.filter(id => id !== photoId);
+      delete photoStore[photoId];
+      saveToLocalStorage();
+      showToast("🗑️ Photo removed");
+      renderFormOnly();
+    }
+  };
+
+  const showToast = (message) => {
+    const toast = document.createElement('div');
+    toast.className = 'toast-message';
+    toast.innerText = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2000);
+  };
+
+  // ============================================================
+  // APP STATE
+  // ============================================================
+  const initData = () => Object.fromEntries(UNITS.map(u => [u.id, {}]));
+
+  let state = {
+    screen: "login",
+    evaluator: "",
+    evalDate: new Date().toISOString().split("T")[0],
+    activeUnit: 0,
+    data: initData(),
+    past: [],
+    showReport: false
+  };
+
+  let saveTimeout = null;
+
+  const updateEvaluator = (value) => {
+    state.evaluator = value;
+    if (saveTimeout) clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => saveToLocalStorage(), 500);
+  };
+
+  const setState = (patch) => {
+    Object.assign(state, typeof patch === "function" ? patch(state) : patch);
+    render();
+    saveToLocalStorage();
+  };
+
+  const updField = (unitId, k, v) => {
+    if (!state.data[unitId]) state.data[unitId] = {};
+    state.data[unitId][k] = v;
+    if (saveTimeout) clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => saveToLocalStorage(), 800);
+  };
+
+  const updFieldAndRender = (unitId, k, v) => {
+    if (!state.data[unitId]) state.data[unitId] = {};
+    state.data[unitId][k] = v;
+    saveToLocalStorage();
+    renderFormOnly();
+  };
+
+  const markUnitComplete = (unitId) => {
+    if (!state.data[unitId]) state.data[unitId] = {};
+    state.data[unitId].completed = true;
+    saveToLocalStorage();
+    showToast(`✅ ${UNITS.find(u => u.id === unitId)?.name} completed!`);
+    if (state.activeUnit < UNITS.length - 1) {
+      setState({ activeUnit: state.activeUnit + 1 });
+    } else {
+      setState({ screen: 'summary', showReport: false });
+    }
+  };
+
+  const getCompletedCount = () => Object.values(state.data).filter(d => d && d.completed).length;
+  const getPct = () => Math.round((getCompletedCount() / UNITS.length) * 100);
+
+  const saveToLocalStorage = () => {
+    const saveData = { evaluator: state.evaluator, evalDate: state.evalDate, data: state.data, past: state.past, photos: photoStore };
+    localStorage.setItem("adare_sbfr_13units", JSON.stringify(saveData));
+  };
+
+  const loadFromLocalStorage = () => {
+    const saved = localStorage.getItem("adare_sbfr_13units");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        state.evaluator = parsed.evaluator || "";
+        state.evalDate = parsed.evalDate || new Date().toISOString().split("T")[0];
+        state.data = parsed.data || initData();
+        state.past = parsed.past || [];
+        photoStore = parsed.photos || {};
+      } catch (e) {}
+    }
+  };
+
+  // ============================================================
+  // EXPORT TO EXCEL
+  // ============================================================
+  const exportToExcel = () => {
+    try {
+      showToast("📊 Generating Excel report...");
+      const wb = XLSX.utils.book_new();
+      
+      const summaryData = [
+        ["ADARE GENERAL HOSPITAL - WEEKEND SBFR TASK FORCE CHECKLIST"],
+        ["13 UNITS EVALUATION REPORT"],
+        ["Evaluator:", state.evaluator],
+        ["Date:", state.evalDate],
+        ["Generated:", new Date().toLocaleString()],
+        [],
+        ["OVERALL STATUS"],
+        ["Total Units:", UNITS.length],
+        ["Completed Units:", getCompletedCount()],
+        ["Completion Rate:", getPct() + "%"],
+        [],
+        ["UNITS DETAILS"],
+        ["#", "Unit Name", "Status", "Key Findings"]
+      ];
+      
+      UNITS.forEach((unit, idx) => {
+        const data = state.data[unit.id] || {};
+        let status = data.completed ? "✓ Completed" : "Pending";
+        let findings = "";
+        Object.keys(data).forEach(k => {
+          if (data[k] && k !== 'completed' && k !== 'photos' && typeof data[k] !== 'object') {
+            findings += `${k}: ${data[k]}\n`;
+          }
+        });
+        summaryData.push([idx + 1, unit.name, status, findings.substring(0, 200)]);
+      });
+      
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+      XLSX.utils.book_append_sheet(wb, wsSummary, "SBFR 13 Units Report");
+      
+      const filename = `Adare_SBFR_13Units_${state.evaluator.replace(/\s/g, '_')}_${state.evalDate}.xlsx`;
+      XLSX.writeFile(wb, filename);
+      showToast("✅ Excel report downloaded!");
+    } catch (error) {
+      showToast("❌ Error generating Excel");
+    }
+  };
+
+  // ============================================================
+  // RENDER FUNCTIONS
+  // ============================================================
+  const renderField = (f, unitId) => {
+    const val = state.data[unitId]?.[f.k] || '';
+    const fieldId = `field_${unitId}_${f.k}`;
+    const verificationHtml = f.verification ? `<span class="verification-badge"><i class="ti ti-eye"></i> ${f.verification}</span>` : '';
+    
+    if (f.t === "yn") {
+      const ynVal = normalizeYesNo(val);
+      return `<div style="margin-bottom: 20px;">
+        <label for="${fieldId}">${f.l} ${verificationHtml}</label>
+        <div style="display: flex; gap: 12px; margin-top: 8px;">
+          <button type="button" onclick="updFieldAndRender('${unitId}','${f.k}','Yes')" style="flex: 1; ${ynVal === 'Yes' ? 'background: var(--success); color: white;' : ''}" class="btn">✓ Yes / Met</button>
+          <button type="button" onclick="updFieldAndRender('${unitId}','${f.k}','No')" style="flex: 1; ${ynVal === 'No' ? 'background: var(--danger); color: white;' : ''}" class="btn">✗ No / Unmet</button>
+        </div>
+        <input type="text" id="${fieldId}" placeholder="Type: yes/met or no/unmet" value="${val}" oninput="updField('${unitId}','${f.k}',normalizeYesNo(this.value))" style="margin-top: 8px;">
+        <div class="smart-badge">✨ Accepts: yes, met, y, good / no, unmet, n, missing</div>
+      </div>`;
+    }
+    
+    if (f.t === "time") {
+      return `<div style="margin-bottom: 20px;">
+        <label for="${fieldId}">${f.l} ${verificationHtml}</label>
+        <input type="time" id="${fieldId}" value="${val}" oninput="updField('${unitId}','${f.k}',this.value)" style="margin-top: 8px;">
+      </div>`;
+    }
+    
+    if (f.t === "sel") {
+      const selVal = normalizeSelect(val, f.opts || []);
+      return `<div style="margin-bottom: 20px;">
+        <label for="${fieldId}">${f.l} ${verificationHtml}</label>
+        <div style="display: flex; gap: 12px; margin-top: 8px;">
+          ${(f.opts || []).map(opt => `<button type="button" onclick="updFieldAndRender('${unitId}','${f.k}','${opt}')" style="flex: 1; ${selVal === opt ? 'background: var(--primary); color: white;' : ''}" class="btn">${opt}</button>`).join('')}
+        </div>
+        <input type="text" id="${fieldId}" placeholder="Type: Adequate or Inadequate" value="${val}" oninput="updField('${unitId}','${f.k}',normalizeSelect(this.value, ${JSON.stringify(f.opts || [])}))">
+        <div class="smart-badge">✨ Type "ade" → Adequate, "ina" → Inadequate</div>
+      </div>`;
+    }
+    
+    if (f.t === "area") {
+      return `<div style="margin-bottom: 20px;">
+        <label for="${fieldId}" style="${f.sub ? 'padding-left: 16px; border-left: 3px solid var(--gray-300);' : ''}">${f.l}</label>
+        <textarea id="${fieldId}" rows="3" placeholder="Enter details..." oninput="updField('${unitId}','${f.k}',this.value)" style="margin-top: 8px;">${val || ''}</textarea>
+      </div>`;
+    }
+    
+    if (f.t === "num") {
+      return `<div style="margin-bottom: 20px;">
+        <label for="${fieldId}">${f.l} ${verificationHtml}</label>
+        <input type="text" id="${fieldId}" placeholder="Enter number" value="${val}" oninput="updField('${unitId}','${f.k}',normalizeNumber(this.value))" style="margin-top: 8px;">
+      </div>`;
+    }
+    
+    return `<div style="margin-bottom: 20px;">
+      <label for="${fieldId}">${f.l} ${verificationHtml}</label>
+      <input type="text" id="${fieldId}" placeholder="Enter information..." value="${val}" oninput="updField('${unitId}','${f.k}',this.value)" style="margin-top: 8px;">
+    </div>`;
+  };
+
+  const renderPhotoGallery = (unitId) => {
+    const photos = state.data[unitId]?.photos || [];
+    if (photos.length === 0) return '<div class="smart-badge" style="margin-top: 12px;">📷 No photos attached</div>';
+    let html = '<div class="photo-grid">';
+    photos.forEach(pid => {
+      const src = photoStore[pid] || '';
+      html += `<div class="photo-item"><img src="${src}" alt="Evidence"><button type="button" class="remove-photo" onclick="removePhoto('${unitId}','${pid}')">✕</button></div>`;
+    });
+    html += '</div>';
+    return html;
+  };
+
+  const renderFormOnly = () => {
+    if (state.screen === 'form') {
+      const container = document.getElementById('form-container');
+      if (container) {
+        const scrollTop = container.scrollTop;
+        const unit = UNITS[state.activeUnit];
+        const fieldsHtml = unit.fields.map(f => renderField(f, unit.id)).join('');
+        const photosHtml = renderPhotoGallery(unit.id);
+        const isCompleted = state.data[unit.id]?.completed;
+        
+        container.innerHTML = `
+          <div class="card">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--gray-200);">
+              <i class="ti ${unit.icon}" style="font-size: 28px; color: var(--primary);"></i>
+              <div><div style="font-size: 12px; color: var(--gray-600);">Unit ${unit.n} of ${UNITS.length}</div><h3 style="font-size: 20px;">${unit.name}</h3></div>
+              ${isCompleted ? `<span style="margin-left: auto; background: var(--success-light); color: var(--success); padding: 4px 12px; border-radius: 20px;"><i class="ti ti-check"></i> Done</span>` : ''}
+            </div>
+            ${fieldsHtml}
+            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--gray-200);">
+              <label>📸 Photo Evidence</label>
+              <input type="file" accept="image/*" onchange="addPhoto('${unit.id}', event)" style="margin-top: 8px;">
+              ${photosHtml}
+            </div>
+            <div style="display: flex; gap: 12px; margin-top: 24px;">
+              <button type="button" class="btn btn-outline" style="flex:1;" onclick="if(state.activeUnit > 0) setState({activeUnit: state.activeUnit - 1})" ${state.activeUnit === 0 ? 'disabled' : ''}>← Previous Unit</button>
+              <button type="button" class="btn btn-success" style="flex:1;" onclick="markUnitComplete('${unit.id}')">✓ Complete Unit & Next →</button>
+            </div>
+          </div>
+        `;
+        container.scrollTop = scrollTop;
+      }
+    }
+  };
+
+  // ============================================================
+  // SCREENS
+  // ============================================================
+  const LoginScreen = () => `
+    <div style="padding: 2rem 1.5rem; min-height: 100vh; display: flex; flex-direction: column; justify-content: center;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <div style="width: 80px; height: 80px; background: var(--primary); border-radius: 40px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+          <i class="ti ti-building-hospital" style="font-size: 40px; color: white;"></i>
+        </div>
+        <h1 style="font-size: 24px; font-weight: 600; color: var(--primary);">Adare General Hospital</h1>
+        <p style="color: var(--gray-600);">Weekend SBFR Task Force Checklist</p>
+        <p style="font-size: 11px; color: var(--success); margin-top: 6px;">🏥 13 Hospital Units • 📸 Photo Evidence • 📊 Excel Export</p>
+      </div>
+      <div class="card">
+        <label>Evaluator Name <span style="color: var(--danger);">*</span></label>
+        <input type="text" id="evaluatorInput" placeholder="Full name" value="${state.evaluator.replace(/"/g, '&quot;')}" oninput="updateEvaluator(this.value)" style="margin-bottom: 16px;">
+        <label>Evaluation Date</label>
+        <input type="date" value="${state.evalDate}" onchange="setState({evalDate: this.value})" style="margin-bottom: 24px;">
+        <button class="btn btn-primary" style="width: 100%; padding: 14px;" onclick="if(state.evaluator.trim()) setState({screen: 'dashboard'})" ${!state.evaluator.trim() ? 'disabled' : ''}>
+          <i class="ti ti-arrow-right"></i> Start 13 Units Evaluation
+        </button>
+      </div>
+      <p style="text-align: center; font-size: 11px; color: var(--gray-600); margin-top: 24px;">Based on official Adare General Hospital SBFR Task Force Checklist</p>
+    </div>
+  `;
+
+  const DashboardScreen = () => {
+    const completed = getCompletedCount();
+    const recent = state.past.slice(0, 5).map(e => `
+      <div style="display: flex; justify-content: space-between; padding: 10px; background: white; border-radius: 12px; border: 1px solid var(--gray-200); margin-bottom: 6px;">
+        <div><div style="font-weight: 600;">${new Date(e.date).toLocaleDateString()}</div><div style="font-size: 11px;">${e.evaluator} • ${e.completed}/${UNITS.length} units</div></div>
+        <span style="font-size: 11px; padding: 2px 10px; border-radius: 20px; background: ${e.completed === UNITS.length ? 'var(--success-light)' : 'var(--warning-light)'};">${e.completed === UNITS.length ? 'Complete' : 'Draft'}</span>
+      </div>
+    `).join('');
+
+    return `
+      <div style="padding: 1.5rem; min-height: 100vh;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <div><h2 style="font-size: 22px;">Welcome, ${state.evaluator}</h2><p style="color: var(--gray-600);">${new Date(state.evalDate).toLocaleDateString()}</p></div>
+          <button class="btn btn-outline" onclick="setState({screen: 'login'})"><i class="ti ti-logout"></i></button>
+        </div>
+        
+        <div class="card" style="text-align: center; margin-bottom: 16px;">
+          <div style="font-size: 48px; font-weight: 700; color: var(--success);">${completed}/${UNITS.length}</div>
+          <div>Units Completed</div>
+          <div class="progress-bar" style="margin: 12px 0;"><div class="progress-fill" style="width: ${getPct()}%;"></div></div>
+          <div style="font-size: 13px;">${getPct()}% Overall Progress</div>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
+          ${UNITS.slice(0, 4).map(u => `
+            <div style="background: white; border-radius: 12px; padding: 10px; text-align: center; border: 1px solid var(--gray-200);">
+              <i class="ti ${u.icon}" style="font-size: 20px; color: var(--primary);"></i>
+              <div style="font-size: 11px; margin-top: 4px;">${u.name}</div>
+              <div style="font-size: 10px; color: ${state.data[u.id]?.completed ? 'var(--success)' : 'var(--gray-600)'};">${state.data[u.id]?.completed ? '✓ Done' : 'Pending'}</div>
+            </div>
+          `).join('')}
+        </div>
+        
+        <button class="btn btn-primary" style="width: 100%; margin-bottom: 10px; padding: 14px;" onclick="setState({data: initData(), activeUnit: 0, screen: 'form'})">
+          <i class="ti ti-plus"></i> Start New Evaluation (13 Units)
+        </button>
+        <button class="btn btn-excel" style="width: 100%; margin-bottom: 20px; padding: 14px;" onclick="exportToExcel()">
+          <i class="ti ti-file-spreadsheet"></i> 📊 Export to Excel
+        </button>
+        
+        ${state.past.length > 0 ? `<div><h3 style="margin-bottom: 10px; font-size: 14px;">Previous Evaluations</h3>${recent}</div>` : ''}
+      </div>
+    `;
+  };
+
+  const FormScreen = () => {
+    const unit = UNITS[state.activeUnit];
+    return `
+      <div style="height: 100vh; display: flex; flex-direction: column;">
+        <div style="background: var(--primary); color: white; padding: 12px 16px; display: flex; align-items: center; gap: 12px;">
+          <button type="button" onclick="setState({screen: 'dashboard'})" style="background: transparent; border: none; color: white; font-size: 20px;"><i class="ti ti-arrow-left"></i></button>
+          <div style="flex:1;"><div style="font-size: 12px;">${getCompletedCount()} of ${UNITS.length} units</div><div class="progress-bar"><div class="progress-fill" style="width: ${getPct()}%; background: white;"></div></div></div>
+          <button type="button" onclick="setState({screen: 'summary', showReport: false})" style="background: rgba(255,255,255,0.2); border: none; color: white; padding: 6px 12px; border-radius: 8px;">Summary</button>
+        </div>
+        <div style="display: flex; overflow-x: auto; background: white; border-bottom: 1px solid var(--gray-200); padding: 8px 12px; gap: 4px;">
+          ${UNITS.map((u, i) => `
+            <button type="button" onclick="setState({activeUnit: ${i}})" class="unit-tab ${state.activeUnit === i ? 'active' : ''} ${state.data[u.id]?.completed ? 'completed' : ''}" style="${state.activeUnit === i ? 'background: var(--primary); color: white;' : state.data[u.id]?.completed ? 'background: var(--success-light); color: var(--success);' : ''}">
+              ${u.n}. ${u.name.substring(0, 10)}
+            </button>
+          `).join('')}
+        </div>
+        <div id="form-container" style="flex:1; overflow-y: auto; padding: 16px;">
+          <!-- Content will be loaded by renderFormOnly -->
+        </div>
+      </div>
+    `;
+  };
+
+  const SummaryScreen = () => {
+    const completed = getCompletedCount();
+    const items = UNITS.map((u, i) => `
+      <div onclick="setState({screen: 'form', activeUnit: ${i}})" style="display: flex; justify-content: space-between; padding: 12px; background: white; border-radius: 12px; border: 1px solid var(--gray-200); margin-bottom: 6px; cursor: pointer;">
+        <div><i class="ti ${u.icon}"></i> Unit ${u.n}: ${u.name}</div>
+        <span style="background: ${state.data[u.id]?.completed ? 'var(--success-light)' : 'var(--gray-100)'}; padding: 2px 10px; border-radius: 20px;">${state.data[u.id]?.completed ? '✓ Completed' : 'Pending'}</span>
+      </div>
+    `).join('');
+
+    return `
+      <div style="padding: 1.5rem;">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+          <button class="btn btn-outline" onclick="setState({screen: 'form'})"><i class="ti ti-arrow-left"></i></button>
+          <h2>13 Units Summary</h2>
+        </div>
+        <div class="card" style="text-align: center; margin-bottom: 20px;">
+          <div style="font-size: 56px; font-weight: 700; color: var(--success);">${completed}/${UNITS.length}</div>
+          <div class="progress-bar" style="margin: 12px 0;"><div class="progress-fill" style="width: ${getPct()}%;"></div></div>
+          <div>${getPct()}% Complete</div>
+          <div style="margin-top: 12px; font-size: 12px;">Evaluator: ${state.evaluator}</div>
+          <div style="font-size: 12px;">Date: ${state.evalDate}</div>
+        </div>
+        <div style="margin-bottom: 20px;">${items}</div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button class="btn btn-primary" style="flex:1;" onclick="setState({showReport: true})">View Full Report</button>
+          <button class="btn btn-excel" style="flex:1;" onclick="exportToExcel()">Export Excel</button>
+          <button class="btn btn-success" style="flex:1;" onclick="setState({past: [{id: Date.now(), date: state.evalDate, evaluator: state.evaluator, completed: getCompletedCount()}, ...state.past], screen: 'dashboard'})">Save & Submit</button>
+        </div>
+      </div>
+    `;
+  };
+
+  const ReportScreen = () => {
+    const completed = getCompletedCount();
+    return `
+      <div style="padding: 1.5rem;">
+        <div class="no-print" style="display: flex; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 8px;">
+          <button class="btn btn-outline" onclick="setState({showReport: false, screen: 'summary'})"><i class="ti ti-arrow-left"></i> Back</button>
+          <button class="btn btn-excel" onclick="exportToExcel()">Export Excel</button>
+          <button class="btn btn-primary" onclick="window.print()">Print Report</button>
+        </div>
+        <div style="text-align: center; margin-bottom: 24px;">
+          <h2 style="color: var(--primary);">Adare General Hospital</h2>
+          <h3>Weekend SBFR Task Force Checklist Report</h3>
+          <p>Evaluator: ${state.evaluator} | Date: ${state.evalDate}</p>
+          <p><strong>Completed: ${completed}/${UNITS.length} units (${getPct()}%)</strong></p>
+        </div>
+        ${UNITS.map(unit => {
+          const data = state.data[unit.id] || {};
+          const hasData = Object.keys(data).length > 0 && Object.keys(data).some(k => data[k] && k !== 'photos' && k !== 'completed');
+          if (!hasData && !data.completed) return '';
+          return `
+            <div class="card" style="margin-bottom: 16px; page-break-inside: avoid;">
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--gray-200); padding-bottom: 8px;">
+                <i class="ti ${unit.icon}" style="font-size: 20px; color: var(--primary);"></i>
+                <h3 style="font-size: 16px;">Unit ${unit.n}: ${unit.name}</h3>
+                ${data.completed ? '<span style="margin-left: auto; font-size: 11px; color: var(--success);">✓ Completed</span>' : ''}
+              </div>
+              <table style="width: 100%;">
+                ${unit.fields.map(f => {
+                  const val = data[f.k];
+                  if (!val || val === '') return '';
+                  let displayVal = val;
+                  if (f.t === 'yn') displayVal = normalizeYesNo(val);
+                  if (f.t === 'num') displayVal = normalizeNumber(val);
+                  return `<tr><td style="padding: 6px 0; font-size: 12px; color: var(--gray-600);">${f.l}</td><td style="padding: 6px 0; font-weight: 500;">${displayVal}</td></tr>`;
+                }).join('')}
+              </table>
+              ${(data.photos?.length || 0) > 0 ? `<div style="margin-top: 8px; font-size: 11px; color: var(--gray-600);"><i class="ti ti-camera"></i> ${data.photos.length} photo(s) attached</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+        <div style="text-align: center; font-size: 10px; color: var(--gray-600); margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--gray-200);">
+          Generated by Adare General Hospital SBFR System • ${new Date().toLocaleString()}
+        </div>
+      </div>
+    `;
+  };
+
+  const render = () => {
+    const root = document.getElementById("root");
+    if (!root) return;
+    if (state.screen === "login") root.innerHTML = LoginScreen();
+    else if (state.screen === "dashboard") root.innerHTML = DashboardScreen();
+    else if (state.screen === "form") { root.innerHTML = FormScreen(); setTimeout(() => renderFormOnly(), 50); }
+    else if (state.screen === "summary" && !state.showReport) root.innerHTML = SummaryScreen();
+    else if (state.screen === "summary" && state.showReport) root.innerHTML = ReportScreen();
+    
+    setTimeout(() => {
+      const evalInput = document.getElementById('evaluatorInput');
+      if (evalInput) evalInput.oninput = function(e) { updateEvaluator(e.target.value); };
+    }, 0);
+  };
+
+  // Expose globals
+  window.setState = setState;
+  window.updateEvaluator = updateEvaluator;
+  window.updField = updField;
+  window.updFieldAndRender = updFieldAndRender;
+  window.markUnitComplete = markUnitComplete;
+  window.addPhoto = addPhoto;
+  window.removePhoto = removePhoto;
+  window.exportToExcel = exportToExcel;
+  window.normalizeYesNo = normalizeYesNo;
+  window.normalizeNumber = normalizeNumber;
+  window.normalizeSelect = normalizeSelect;
+
+  loadFromLocalStorage();
+  render();
+</script>
+</body>
+</html>
